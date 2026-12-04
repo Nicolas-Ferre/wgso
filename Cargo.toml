@@ -8,7 +8,7 @@ edition = "2021"
 version = "0.1.0"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/Nicolas-Ferre/wgso"
-rust-version = "1.84.1"
+rust-version = "1.91.0"
 
 [workspace.dependencies]
 android-activity = { version = "0.6", features = ["native-activity"] }
