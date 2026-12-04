@@ -75,6 +75,38 @@ struct MyObject {
 
 - Android: passing a mat4x4f as argument of a function may cause a segment fault. Passing the matrix
   as an `array<vec4f, 4>` argument or 4 `vec4f` arguments should fix the problem.
+- Android: passing a storage or uniform variable of struct type directly as argument of a function
+  may cause most of its fields to be read as zero inside the function. Copying the variable in a
+  local variable first should fix the problem:
+
+```wgsl
+var<storage, read_write> player: Player;
+
+@compute
+@workgroup_size(1, 1, 1)
+fn main() {
+    var current = player; // `player = update_player(player);` may read zero fields
+    player = update_player(current);
+}
+```
+
+- Android: a large array field (e.g. tens of MB) in a storage struct may corrupt accesses to the
+  other fields of the struct: fields located after the array may be read as zero, and writes to the
+  array may land in another field. Storing the large array in its own storage variable should fix
+  the problem:
+
+```wgsl
+struct World {
+    chunk_flags: array<u32, 7>,
+    // blocks: array<u32, 12500000>, // may corrupt `chunk_flags` accesses
+}
+
+var<storage, read_write> world: World;
+var<storage, read_write> world_blocks: array<u32, 12500000>;
+```
+
+- Android: a single long-running compute dispatch (e.g. several seconds) may be aborted by the GPU,
+  which then freezes the app. Splitting the work over several frames should fix the problem.
 - Android: flickering happens if wgpu is upgraded to version 0.26, so for now wgpu 0.25 is still
   used internally.
 
